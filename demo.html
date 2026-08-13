@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عرض تفاعلي — نموذج فحص مبكر (نسخة تعليمية)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg: #F6F5F1;
+    --panel: #FFFFFF;
+    --ink: #1E2A28;
+    --ink-soft: #5B6764;
+    --teal: #2F6E62;
+    --teal-deep: #1D4B42;
+    --amber: #B5793A;
+    --line: #DEDCD3;
+    --risk-low: #2F6E62;
+    --risk-high: #B5493A;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    line-height:1.6;
+    padding:0 0 80px 0;
+  }
+
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px;}
+
+  header{
+    border-bottom:1px solid var(--line);
+    padding:36px 0 28px 0;
+    margin-bottom:32px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.08em;
+    color:var(--teal);
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  h1{
+    font-size:clamp(24px,4vw,34px);
+    font-weight:600;
+    margin:0 0 10px 0;
+    color:var(--teal-deep);
+  }
+  .subtitle{color:var(--ink-soft); font-size:15px; max-width:640px;}
+
+  .disclaimer{
+    background:#FBF3E9;
+    border:1px solid #E7CFA9;
+    border-radius:10px;
+    padding:16px 20px;
+    font-size:13.5px;
+    color:#6B4A22;
+    margin-bottom:36px;
+    line-height:1.7;
+  }
+  .disclaimer strong{color:#5A3B15;}
+
+  .grid{
+    display:grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap:28px;
+  }
+  @media (max-width:780px){ .grid{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:26px 26px 30px 26px;
+  }
+
+  .panel h2{
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--ink-soft);
+    margin:0 0 22px 0;
+    font-weight:500;
+  }
+
+  .control{margin-bottom:22px;}
+  .control:last-child{margin-bottom:0;}
+  .control-label{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-bottom:8px;
+    font-size:14.5px;
+  }
+  .control-label .name{font-weight:500;}
+  .control-label .val{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--teal-deep);
+    font-weight:500;
+    font-size:13.5px;
+  }
+  .control-hint{font-size:12px; color:var(--ink-soft); margin-top:4px;}
+
+  input[type=range]{
+    width:100%;
+    -webkit-appearance:none;
+    height:5px;
+    border-radius:3px;
+    background:var(--line);
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:18px; height:18px;
+    border-radius:50%;
+    background:var(--teal);
+    border:3px solid #fff;
+    box-shadow:0 0 0 1px var(--teal);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:18px; height:18px;
+    border-radius:50%;
+    background:var(--teal);
+    border:3px solid #fff;
+    box-shadow:0 0 0 1px var(--teal);
+    cursor:pointer;
+  }
+
+  .result-panel{
+    position:sticky;
+    top:20px;
+    align-self:start;
+  }
+
+  .gauge-wrap{
+    text-align:center;
+    padding:8px 0 6px 0;
+  }
+  .gauge-num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:48px;
+    font-weight:500;
+    line-height:1;
+    transition:color .25s ease;
+  }
+  .gauge-label{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-top:6px;
+    letter-spacing:0.03em;
+  }
+
+  .bar-outer{
+    height:10px;
+    background:#EFEDE6;
+    border-radius:6px;
+    margin:20px 0 18px 0;
+    overflow:hidden;
+  }
+  .bar-inner{
+    height:100%;
+    border-radius:6px;
+    transition:width .25s ease, background .25s ease;
+  }
+
+  .verdict{
+    border-radius:10px;
+    padding:14px 16px;
+    font-size:14px;
+    font-weight:500;
+    margin-bottom:18px;
+    transition:all .25s ease;
+    border:1px solid transparent;
+  }
+
+  .factors{
+    border-top:1px solid var(--line);
+    padding-top:16px;
+    margin-top:4px;
+  }
+  .factors h3{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:500;
+    margin:0 0 12px 0;
+  }
+  .factor-row{
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:13px;
+    padding:5px 0;
+    color:var(--ink-soft);
+  }
+  .factor-row .contrib{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+  }
+  .contrib.up{color:var(--risk-high);}
+  .contrib.down{color:var(--risk-low);}
+
+  .footer-note{
+    margin-top:36px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    text-align:center;
+    padding-top:20px;
+    border-top:1px solid var(--line);
+  }
+
+  .reset-btn{
+    display:block;
+    width:100%;
+    margin-top:20px;
+    padding:11px;
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:8px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Sans Arabic',sans-serif;
+    font-size:13px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .reset-btn:hover{border-color:var(--teal); color:var(--teal-deep);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Proof of Concept · نموذج تعليمي</div>
+    <h1>عرض تفاعلي لنموذج الفحص المبكر</h1>
+    <p class="subtitle">حرّك المؤشرات لترى كيف يتفاعل النموذج معها لحظياً. النموذج مبني على بيانات مصطنعة بالكامل، ومصمم لغرض تعليمي فقط.</p>
+  </header>
+
+  <div class="disclaimer">
+    <strong>⚠️ ملاحظة مهمة:</strong> هذا عرض توضيحي لمشروع تعلّم آلي (Machine Learning) ومبني على بيانات مصطنعة غير حقيقية.
+    هو ليس أداة تشخيص طبي بأي شكل، ولا يجب استخدام نتائجه لاتخاذ أي قرار متعلق بصحة طفل حقيقي.
+    أي قلق بخصوص نمو طفل يجب أن يُوجَّه لمختص مؤهل مباشرة.
+  </div>
+
+  <div class="grid">
+
+    <div class="panel">
+      <h2>المؤشرات السلوكية</h2>
+
+      <div class="control">
+        <div class="control-label">
+          <span class="name">تكرار التواصل البصري</span>
+          <span class="val" id="v-eye">5.2 / دقيقة</span>
+        </div>
+        <input type="range" id="eye" min="0" max="12" step="0.1" value="5.2">
+        <div class="control-hint">كم مرة بالدقيقة يوجّه الطفل نظره نحو الوجه المقابل له</div>
+      </div>
+
+      <div class="control">
+        <div class="control-label">
+          <span class="name">الاستجابة عند مناداة الاسم</span>
+          <span class="val" id="v-name">72%</span>
+        </div>
+        <input type="range" id="name" min="0" max="100" step="1" value="72">
+        <div class="control-hint">نسبة المرات التي يستجيب فيها الطفل عند مناداته باسمه</div>
+      </div>
+
+      <div class="control">
+        <div class="control-label">
+          <span class="name">الحركات التكرارية</span>
+          <span class="val" id="v-rep">1</span>
+        </div>
+        <input type="range" id="rep" min="0" max="8" step="1" value="1">
+        <div class="control-hint">عدد الحركات التكرارية الملحوظة (رفرفة اليدين، التمايل...) خلال المقطع</div>
+      </div>
+
+      <div class="control">
+        <div class="control-label">
+          <span class="name">الانتباه المشترك</span>
+          <span class="val" id="v-joint">57%</span>
+        </div>
+        <input type="range" id="joint" min="0" max="100" step="1" value="57">
+        <div class="control-hint">معدل ربط الإشارة لشيء مع النظر نحو المرافق للتأكد من مشاركته</div>
+      </div>
+
+      <div class="control">
+        <div class="control-label">
+          <span class="name">متوسط مدة التركيز باللعب</span>
+          <span class="val" id="v-focus">24 ثانية</span>
+        </div>
+        <input type="range" id="focus" min="1" max="60" step="1" value="24">
+        <div class="control-hint">متوسط الوقت الذي يقضيه الطفل مركّزاً على لعبة واحدة</div>
+      </div>
+
+      <div class="control">
+        <div class="control-label">
+          <span class="name">الابتسام الاجتماعي</span>
+          <span class="val" id="v-smile">1.6 / دقيقة</span>
+        </div>
+        <input type="range" id="smile" min="0" max="6" step="0.1" value="1.6">
+        <div class="control-hint">تكرار الابتسام كاستجابة لتفاعل اجتماعي مع شخص آخر</div>
+      </div>
+
+      <button class="reset-btn" id="reset">إعادة الضبط للقيم المتوسطة</button>
+    </div>
+
+    <div class="panel result-panel">
+      <h2>مخرجات النموذج</h2>
+
+      <div class="gauge-wrap">
+        <div class="gauge-num" id="gauge">—</div>
+        <div class="gauge-label">احتمال الترشيح لفحص إضافي</div>
+      </div>
+
+      <div class="bar-outer"><div class="bar-inner" id="bar"></div></div>
+
+      <div class="verdict" id="verdict">جاري الحساب...</div>
+
+      <div class="factors">
+        <h3>تأثير كل عامل على النتيجة</h3>
+        <div id="factor-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer-note">
+    مبني على Logistic Regression مدرَّب على 500 سجل مصطنع · ROC-AUC ≈ 0.77 على بيانات الاختبار الاصطناعية
+  </div>
+
+</div>
+
+<script>
+// Exact parameters extracted from the trained scikit-learn model
+const FEATURES = [
+  {key:'age_months',        label:'العمر (شهر)',              mean:30.295,  scale:10.8868, coef:0.05624},
+  {key:'eye_contact',       label:'التواصل البصري',           mean:5.1564,  scale:2.6069,  coef:-0.50842},
+  {key:'name_response',     label:'الاستجابة للاسم',          mean:0.71658, scale:0.16109, coef:-0.36650},
+  {key:'repetitive',        label:'الحركات التكرارية',        mean:1.3975,  scale:1.22045, coef:0.75411},
+  {key:'joint_attention',   label:'الانتباه المشترك',         mean:0.56808, scale:0.16882, coef:-0.11006},
+  {key:'focus_duration',    label:'مدة التركيز',              mean:24.3377, scale:13.8016, coef:-0.09125},
+  {key:'social_smile',      label:'الابتسام الاجتماعي',       mean:1.6023,  scale:1.27269, coef:-0.36342},
+];
+const INTERCEPT = -0.27773;
+const FIXED_AGE = 30; // age slider not exposed in UI; held at dataset mean
+
+function sigmoid(z){ return 1/(1+Math.exp(-z)); }
+
+function getRawValues(){
+  return {
+    age_months: FIXED_AGE,
+    eye_contact: parseFloat(document.getElementById('eye').value),
+    name_response: parseFloat(document.getElementById('name').value)/100,
+    repetitive: parseFloat(document.getElementById('rep').value),
+    joint_attention: parseFloat(document.getElementById('joint').value)/100,
+    focus_duration: parseFloat(document.getElementById('focus').value),
+    social_smile: parseFloat(document.getElementById('smile').value),
+  };
+}
+
+function compute(){
+  const raw = getRawValues();
+  let z = INTERCEPT;
+  const contributions = [];
+
+  FEATURES.forEach(f=>{
+    const x = raw[f.key];
+    const scaled = (x - f.mean) / f.scale;
+    const contrib = scaled * f.coef;
+    z += contrib;
+    if(f.key !== 'age_months'){
+      contributions.push({label:f.label, contrib});
+    }
+  });
+
+  const proba = sigmoid(z);
+  render(proba, contributions);
+}
+
+function render(proba, contributions){
+  const pct = Math.round(proba*100);
+  const gauge = document.getElementById('gauge');
+  const bar = document.getElementById('bar');
+  const verdict = document.getElementById('verdict');
+
+  gauge.textContent = pct + '%';
+
+  let color, bg, text;
+  if(pct < 35){
+    color = 'var(--risk-low)';
+    bg = '#EAF3EF'; 
+    text = 'المؤشرات الحالية ضمن النطاق المعتاد. لا حاجة لترشيح إضافي بناءً على هذه القيم فقط.';
+  } else if(pct < 65){
+    color = 'var(--amber)';
+    bg = '#FBF3E9';
+    text = 'مؤشرات متوسطة. النموذج غير حاسم — قد يستفيد الوضع من مراقبة إضافية.';
+  } else {
+    color = 'var(--risk-high)';
+    bg = '#FBEBE7';
+    text = 'مؤشرات مرتفعة نسبياً. النموذج يقترح ترشيحاً لفحص إضافي من مختص — تذكّر أن هذا ليس تشخيصاً.';
+  }
+
+  gauge.style.color = color;
+  bar.style.width = pct + '%';
+  bar.style.background = color;
+  verdict.style.background = bg;
+  verdict.style.color = color;
+  verdict.textContent = text;
+
+  contributions.sort((a,b)=>Math.abs(b.contrib)-Math.abs(a.contrib));
+  const list = document.getElementById('factor-list');
+  list.innerHTML = '';
+  contributions.forEach(c=>{
+    const row = document.createElement('div');
+    row.className = 'factor-row';
+    const sign = c.contrib >= 0 ? '+' : '';
+    const cls = c.contrib >= 0 ? 'up' : 'down';
+    row.innerHTML = `<span>${c.label}</span><span class="contrib ${cls}">${sign}${c.contrib.toFixed(2)}</span>`;
+    list.appendChild(row);
+  });
+}
+
+const ids = ['eye','name','rep','joint','focus','smile'];
+const labelEls = {
+  eye:   v=>document.getElementById('v-eye').textContent = v + ' / دقيقة',
+  name:  v=>document.getElementById('v-name').textContent = v + '%',
+  rep:   v=>document.getElementById('v-rep').textContent = v,
+  joint: v=>document.getElementById('v-joint').textContent = v + '%',
+  focus: v=>document.getElementById('v-focus').textContent = v + ' ثانية',
+  smile: v=>document.getElementById('v-smile').textContent = v + ' / دقيقة',
+};
+
+ids.forEach(id=>{
+  const el = document.getElementById(id);
+  el.addEventListener('input', ()=>{
+    labelEls[id](el.value);
+    compute();
+  });
+});
+
+document.getElementById('reset').addEventListener('click', ()=>{
+  const defaults = {eye:5.2, name:72, rep:1, joint:57, focus:24, smile:1.6};
+  ids.forEach(id=>{
+    document.getElementById(id).value = defaults[id];
+    labelEls[id](defaults[id]);
+  });
+  compute();
+});
+
+compute();
+</script>
+</body>
+</html>
